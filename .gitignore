@@ -23,9 +23,9 @@ ENV/
 htmlcov/
 
 # Generated datasets, audio artifacts, and local caches
-data/
-datasets/
-cache/
+/data/
+/datasets/
+/cache/
 *.wav
 *.flac
 *.mp3
