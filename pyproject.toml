@@ -1,0 +1,105 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "noise-audio"
+dynamic = ["version"]
+description = "A comprehensive, resource-aware audio augmentation toolkit for speech AI and audio machine learning."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Alazar", email = "lazarus4142@gmail.com" },
+]
+keywords = [
+    "audio",
+    "augmentation",
+    "speech",
+    "asr",
+    "machine-learning",
+    "acoustics",
+    "noise",
+    "reverb",
+    "dataset",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Multimedia :: Sound/Audio",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "numpy>=1.24.0",
+    "scipy>=1.11.0",
+    "soundfile>=0.12.0",
+]
+
+[project.optional-dependencies]
+resources = [
+    "requests>=2.28.0",
+    "tqdm>=4.64.0",
+]
+torch = [
+    "torch>=2.0.0",
+]
+hf = [
+    "datasets>=2.14.0",
+    "huggingface-hub>=0.20.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.4.0",
+    "mypy>=1.10.0",
+    "build>=1.0.0",
+    "twine>=5.0.0",
+]
+all = [
+    "noise-audio[resources,torch,hf]",
+]
+
+[project.urls]
+Homepage = "https://github.com/Alazar-io/Noise"
+Repository = "https://github.com/Alazar-io/Noise"
+Issues = "https://github.com/Alazar-io/Noise/issues"
+Documentation = "https://github.com/Alazar-io/Noise#readme"
+
+[tool.setuptools.dynamic]
+version = { attr = "noise.version.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+noise = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra -q"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+files = ["src/noise"]
