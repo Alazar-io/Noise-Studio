@@ -1,0 +1,142 @@
+"""Phase-vocoder time stretching augmentation."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+from scipy.signal import istft, stft
+
+from noise.core.audio import Audio
+from noise.core.base import BaseAugmentation
+from noise.core.random import sample_uniform
+from noise.utils.validation import validate_range
+
+
+def phase_vocoder_stretch(
+    samples: np.ndarray,
+    rate: float,
+    *,
+    n_fft: int = 1024,
+    hop_length: int = 256,
+) -> np.ndarray:
+    """Time-stretch a 1D or 2D (channels, samples) waveform without changing pitch.
+
+    ``rate > 1.0`` makes the audio faster (shorter); ``rate < 1.0`` makes it slower.
+    """
+    if rate <= 0.0:
+        raise ValueError(f"Time-stretch rate must be > 0, got {rate}.")
+    if abs(rate - 1.0) < 1e-6:
+        copied: np.ndarray = samples.copy()
+        return copied
+
+    is_1d = samples.ndim == 1
+    arr_2d = samples[np.newaxis, :] if is_1d else samples
+    num_channels, num_samples = arr_2d.shape
+
+    eff_n_fft = min(n_fft, max(16, 2 ** int(np.floor(np.log2(max(16, num_samples))))))
+    eff_hop = min(hop_length, max(4, eff_n_fft // 4))
+    noverlap = eff_n_fft - eff_hop
+
+    target_len = max(1, round(num_samples / rate))
+    stretched_channels: list[np.ndarray] = []
+
+    for ch in range(num_channels):
+        _, _, spec = stft(
+            arr_2d[ch].astype(np.float64),
+            nperseg=eff_n_fft,
+            noverlap=noverlap,
+            boundary="zeros",
+            padded=True,
+        )
+        n_bins, n_frames = spec.shape
+        if n_frames < 2:
+            # Too short for phase vocoder; linear interpolation fallback
+            x_old = np.linspace(0.0, 1.0, num_samples)
+            x_new = np.linspace(0.0, 1.0, target_len)
+            stretched_channels.append(np.interp(x_new, x_old, arr_2d[ch]).astype(samples.dtype))
+            continue
+
+        time_steps = np.arange(0.0, n_frames - 1, rate, dtype=np.float64)
+        phase_advance = np.linspace(0.0, np.pi * eff_hop, n_bins, dtype=np.float64)
+        phase_acc = np.angle(spec[:, 0]).copy()
+        out_spec = np.zeros((n_bins, len(time_steps)), dtype=np.complex128)
+
+        for idx, step in enumerate(time_steps):
+            frame_idx = int(np.floor(step))
+            frac = step - frame_idx
+            next_idx = min(frame_idx + 1, n_frames - 1)
+
+            col0 = spec[:, frame_idx]
+            col1 = spec[:, next_idx]
+            mag = (1.0 - frac) * np.abs(col0) + frac * np.abs(col1)
+
+            dphi = np.angle(col1) - np.angle(col0) - phase_advance
+            dphi -= 2.0 * np.pi * np.round(dphi / (2.0 * np.pi))
+
+            out_spec[:, idx] = mag * np.exp(1j * phase_acc)
+            phase_acc += phase_advance + dphi
+
+        _, recon = istft(
+            out_spec,
+            nperseg=eff_n_fft,
+            noverlap=noverlap,
+            boundary=True,
+        )
+        if len(recon) > target_len:
+            recon = recon[:target_len]
+        elif len(recon) < target_len:
+            recon = np.pad(recon, (0, target_len - len(recon)), mode="constant")
+        stretched_channels.append(recon.astype(samples.dtype))
+
+    out = np.stack(stretched_channels, axis=0)
+    return out[0] if is_1d else out
+
+
+class TimeStretch(BaseAugmentation):
+    """Time-stretch audio without altering pitch using a phase vocoder."""
+
+    def __init__(
+        self,
+        rate: float | tuple[float, float] = (0.85, 1.15),
+        *,
+        n_fft: int = 1024,
+        hop_length: int = 256,
+        p: float = 1.0,
+        seed: int | None = None,
+        sample_rate: int | None = None,
+        name: str | None = None,
+    ) -> None:
+        super().__init__(p=p, seed=seed, sample_rate=sample_rate, name=name)
+        self.rate = validate_range(rate, "rate", min_val=0.25, max_val=4.0)
+        if n_fft < 16 or hop_length < 1 or hop_length >= n_fft:
+            raise ValueError("Require n_fft >= 16 and 1 <= hop_length < n_fft.")
+        self.n_fft = int(n_fft)
+        self.hop_length = int(hop_length)
+
+    def apply(
+        self,
+        audio: Audio,
+        rng: np.random.Generator,
+        *,
+        record_history: bool = True,
+    ) -> Audio:
+        factor = sample_uniform(rng, self.rate)
+        stretched = phase_vocoder_stretch(
+            audio.samples, factor, n_fft=self.n_fft, hop_length=self.hop_length
+        )
+        result = audio.clone(samples=stretched)
+        if record_history:
+            result.record_augmentation(
+                self.name,
+                {"rate": round(factor, 4)},
+                seed=self.seed,
+            )
+        return result
+
+    def get_params(self) -> dict[str, Any]:
+        params = super().get_params()
+        params["rate"] = list(self.rate)
+        params["n_fft"] = self.n_fft
+        params["hop_length"] = self.hop_length
+        return params
