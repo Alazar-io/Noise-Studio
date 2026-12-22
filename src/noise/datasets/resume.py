@@ -21,9 +21,9 @@ class ResumeTracker:
             return
         for entry in self.manifest.iter_entries():
             if entry.status == "completed":
-                if entry.output_path and Path(entry.output_path).is_file():
-                    self.completed_ids.add(entry.output_id)
-                elif entry.output_path is None:
+                if (entry.output_path and Path(entry.output_path).is_file()) or (
+                    entry.output_path is None
+                ):
                     self.completed_ids.add(entry.output_id)
                 self.failed_ids.discard(entry.output_id)
             elif entry.status == "failed":
