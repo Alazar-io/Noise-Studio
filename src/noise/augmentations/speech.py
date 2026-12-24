@@ -18,6 +18,13 @@ from noise.augmentations.volume import db_to_linear
 from noise.core.audio import Audio
 from noise.core.base import BaseAugmentation
 from noise.core.random import sample_choice, sample_int, sample_uniform
+from noise.core.serialization import (
+    MAX_INLINE_SERIALIZATION_BYTES,
+    deserialize_audio,
+    deserialize_speech_sources,
+    serialize_audio,
+    serialize_speech_sources,
+)
 from noise.exceptions import TranscriptIntegrityError
 from noise.utils.audio_io import load_audio
 from noise.utils.validation import validate_range
@@ -184,7 +191,20 @@ class BackgroundSpeech(BaseAugmentation):
         params["resource_category"] = self.resource_category
         if self.speech_paths is not None:
             params["speech_sources"] = list(self.speech_paths)
+        elif self._memory_pool is not None:
+            params["speech_sources"] = serialize_speech_sources(self._memory_pool)
         return params
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> BackgroundSpeech:
+        """Reconstruct a :class:`BackgroundSpeech` instance from serialized parameters."""
+        aug_type = data.get("type", cls.__name__)
+        if aug_type != cls.__name__:
+            raise ValueError(f"Expected type {cls.__name__!r}, got {aug_type!r}.")
+        params = dict(data.get("params", {}))
+        if "speech_sources" in params and params["speech_sources"] is not None:
+            params["speech_sources"] = deserialize_speech_sources(params["speech_sources"])
+        return cls(**params)
 
 
 class AddBackgroundBabble(BaseAugmentation):
@@ -345,7 +365,20 @@ class AddBackgroundBabble(BaseAugmentation):
         params["resource_category"] = self.resource_category
         if self.speech_paths is not None:
             params["speech_sources"] = list(self.speech_paths)
+        elif self._memory_pool is not None:
+            params["speech_sources"] = serialize_speech_sources(self._memory_pool)
         return params
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> AddBackgroundBabble:
+        """Reconstruct an :class:`AddBackgroundBabble` instance from serialized parameters."""
+        aug_type = data.get("type", cls.__name__)
+        if aug_type != cls.__name__:
+            raise ValueError(f"Expected type {cls.__name__!r}, got {aug_type!r}.")
+        params = dict(data.get("params", {}))
+        if "speech_sources" in params and params["speech_sources"] is not None:
+            params["speech_sources"] = deserialize_speech_sources(params["speech_sources"])
+        return cls(**params)
 
 
 class MultiSpeakerMix(BaseAugmentation):
@@ -524,6 +557,14 @@ class MultiSpeakerMix(BaseAugmentation):
 
     def get_params(self) -> dict[str, Any]:
         params = super().get_params()
+        serialized_speakers: list[dict[str, Any]] = []
+        remaining = MAX_INLINE_SERIALIZATION_BYTES
+        for spk in self.speakers:
+            entry = serialize_audio(spk, max_bytes=remaining)
+            raw_samples = spk.samples.nbytes
+            remaining -= raw_samples
+            serialized_speakers.append(entry)
+        params["speakers"] = serialized_speakers
         params["num_additional"] = list(self.num_additional)
         params["speaker_gain_db"] = list(self.speaker_gain_db)
         params["overlap_ratio"] = list(self.overlap_ratio)
@@ -532,3 +573,16 @@ class MultiSpeakerMix(BaseAugmentation):
         params["prevent_clipping"] = self.prevent_clipping
         params["clip_peak"] = self.clip_peak
         return params
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> MultiSpeakerMix:
+        """Reconstruct a :class:`MultiSpeakerMix` instance from serialized parameters."""
+        aug_type = data.get("type", cls.__name__)
+        if aug_type != cls.__name__:
+            raise ValueError(f"Expected type {cls.__name__!r}, got {aug_type!r}.")
+        params = dict(data.get("params", {}))
+        raw_speakers = params.get("speakers")
+        if not isinstance(raw_speakers, list) or not raw_speakers:
+            raise ValueError("Serialized MultiSpeakerMix must include a non-empty 'speakers' list.")
+        params["speakers"] = [deserialize_audio(item) for item in raw_speakers]
+        return cls(**params)

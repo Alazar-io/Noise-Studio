@@ -13,6 +13,7 @@ from noise.augmentations.noise import _collect_audio_paths
 from noise.core.audio import Audio
 from noise.core.base import BaseAugmentation
 from noise.core.random import sample_choice, sample_uniform
+from noise.core.serialization import deserialize_ndarray, serialize_ndarray
 from noise.utils.audio_io import load_audio
 from noise.utils.validation import validate_range, validate_sample_rate, validate_waveform
 
@@ -188,4 +189,17 @@ class Reverb(BaseAugmentation):
         params["rir_paths"] = self.rir_paths
         params["resource"] = self.resource
         params["resource_category"] = self.resource_category
+        if self._static_rir is not None:
+            params["rir"] = serialize_ndarray(self._static_rir)
         return params
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Reverb:
+        """Reconstruct a :class:`Reverb` instance, validating inline RIR arrays if present."""
+        aug_type = data.get("type", cls.__name__)
+        if aug_type != cls.__name__:
+            raise ValueError(f"Expected type {cls.__name__!r}, got {aug_type!r}.")
+        params = dict(data.get("params", {}))
+        if "rir" in params and params["rir"] is not None:
+            params["rir"] = deserialize_ndarray(params["rir"])
+        return cls(**params)

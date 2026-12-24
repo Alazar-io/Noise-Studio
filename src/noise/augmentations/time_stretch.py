@@ -10,7 +10,16 @@ from scipy.signal import istft, stft
 from noise.core.audio import Audio
 from noise.core.base import BaseAugmentation
 from noise.core.random import sample_uniform
-from noise.utils.validation import validate_range
+from noise.utils.validation import validate_range, validate_waveform
+
+
+def _linear_stretch_channel(channel: np.ndarray, target_len: int, dtype: np.dtype[Any]) -> np.ndarray:
+    num_samples = len(channel)
+    if num_samples == 1:
+        return np.full(target_len, channel[0], dtype=dtype)
+    x_old = np.linspace(0.0, 1.0, num_samples)
+    x_new = np.linspace(0.0, 1.0, target_len)
+    return np.asarray(np.interp(x_new, x_old, channel), dtype=dtype)
 
 
 def phase_vocoder_stretch(
@@ -23,22 +32,41 @@ def phase_vocoder_stretch(
     """Time-stretch a 1D or 2D (channels, samples) waveform without changing pitch.
 
     ``rate > 1.0`` makes the audio faster (shorter); ``rate < 1.0`` makes it slower.
+    For empty inputs, raises :class:`~noise.exceptions.AudioValidationError`.
+    For ultra-short waveforms (``< 16`` samples or fewer than 2 STFT frames) where
+    STFT phase vocoding is ill-defined, falls back safely to linear interpolation.
     """
     if rate <= 0.0:
         raise ValueError(f"Time-stretch rate must be > 0, got {rate}.")
+
+    target_dtype = (
+        samples.dtype
+        if isinstance(samples, np.ndarray) and np.issubdtype(samples.dtype, np.floating)
+        else np.float32
+    )
+    validated = validate_waveform(samples, dtype=target_dtype)
     if abs(rate - 1.0) < 1e-6:
-        copied: np.ndarray = samples.copy()
+        copied: np.ndarray = validated.copy()
         return copied
 
-    is_1d = samples.ndim == 1
-    arr_2d = samples[np.newaxis, :] if is_1d else samples
+    is_1d = validated.ndim == 1
+    arr_2d = validated[np.newaxis, :] if is_1d else validated
     num_channels, num_samples = arr_2d.shape
+    target_len = max(1, round(num_samples / rate))
 
-    eff_n_fft = min(n_fft, max(16, 2 ** int(np.floor(np.log2(max(16, num_samples))))))
+    if num_samples < 16:
+        # Phase vocoding requires an STFT window >= 16 samples; fall back to linear interpolation.
+        stretched_short = [
+            _linear_stretch_channel(arr_2d[ch], target_len, validated.dtype)
+            for ch in range(num_channels)
+        ]
+        out_short = np.stack(stretched_short, axis=0)
+        return out_short[0] if is_1d else out_short
+
+    eff_n_fft = min(n_fft, max(16, 2 ** int(np.floor(np.log2(num_samples)))))
     eff_hop = min(hop_length, max(4, eff_n_fft // 4))
     noverlap = eff_n_fft - eff_hop
 
-    target_len = max(1, round(num_samples / rate))
     stretched_channels: list[np.ndarray] = []
 
     for ch in range(num_channels):
@@ -52,9 +80,9 @@ def phase_vocoder_stretch(
         n_bins, n_frames = spec.shape
         if n_frames < 2:
             # Too short for phase vocoder; linear interpolation fallback
-            x_old = np.linspace(0.0, 1.0, num_samples)
-            x_new = np.linspace(0.0, 1.0, target_len)
-            stretched_channels.append(np.interp(x_new, x_old, arr_2d[ch]).astype(samples.dtype))
+            stretched_channels.append(
+                _linear_stretch_channel(arr_2d[ch], target_len, validated.dtype)
+            )
             continue
 
         time_steps = np.arange(0.0, n_frames - 1, rate, dtype=np.float64)
@@ -87,7 +115,7 @@ def phase_vocoder_stretch(
             recon = recon[:target_len]
         elif len(recon) < target_len:
             recon = np.pad(recon, (0, target_len - len(recon)), mode="constant")
-        stretched_channels.append(recon.astype(samples.dtype))
+        stretched_channels.append(recon.astype(validated.dtype))
 
     out = np.stack(stretched_channels, axis=0)
     return out[0] if is_1d else out
