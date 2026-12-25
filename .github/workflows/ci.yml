@@ -32,7 +32,7 @@ jobs:
         run: ruff check src tests
 
       - name: Type-check with mypy
-        run: mypy src/noise
+        run: mypy src/noise_studio
 
       - name: Run test suite
         run: pytest
