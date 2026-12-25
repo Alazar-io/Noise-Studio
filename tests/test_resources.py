@@ -10,13 +10,17 @@ from pathlib import Path
 
 import pytest
 
-import noise
-from noise.exceptions import ChecksumMismatchError, ResourceDownloadError, ResourceNotFoundError
-from noise.resources.downloader import download_file, extract_archive
-from noise.resources.manager import ResourceManager
-from noise.resources.registry import ResourceSpec
-from noise.resources.validation import compute_sha256
-from noise.utils.audio_io import save_audio
+import noise_studio
+from noise_studio.exceptions import (
+    ChecksumMismatchError,
+    ResourceDownloadError,
+    ResourceNotFoundError,
+)
+from noise_studio.resources.downloader import download_file, extract_archive
+from noise_studio.resources.manager import ResourceManager
+from noise_studio.resources.registry import ResourceSpec
+from noise_studio.resources.validation import compute_sha256
+from noise_studio.utils.audio_io import save_audio
 from tests.conftest import make_sine
 
 
@@ -47,14 +51,14 @@ def test_resource_manager_list_info_and_custom_registration(
 
 
 def test_add_noise_with_registered_resource(temp_audio_dir: Path, mono_sine) -> None:
-    noise.resources.register("office_noise_test", temp_audio_dir, category="noise", persist=False)
+    noise_studio.resources.register("office_noise_test", temp_audio_dir, category="noise", persist=False)
     try:
-        aug = noise.AddNoise(snr=10.0, resource="office_noise_test", seed=3)
+        aug = noise_studio.AddNoise(snr=10.0, resource="office_noise_test", seed=3)
         out = aug(mono_sine)
         assert out.num_samples == mono_sine.num_samples
         assert "office_noise_test" in out.history[0]["resources"]
     finally:
-        noise.resources.unregister("office_noise_test")
+        noise_studio.resources.unregister("office_noise_test")
 
 
 def test_download_checksum_resume_and_zip_extraction(tmp_path: Path) -> None:

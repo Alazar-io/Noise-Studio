@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-import noise
-from noise.core.audio import Audio
-from noise.exceptions import TranscriptIntegrityError
+import noise_studio
+from noise_studio.core.audio import Audio
+from noise_studio.exceptions import TranscriptIntegrityError
 from tests.conftest import make_speech_like
 
 
 def test_background_speech_preserves_target_transcript(mono_sine: Audio) -> None:
     bg = Audio(samples=make_speech_like(0.6, 8000, 180.0), sample_rate=8000, transcript="bg talk")
-    aug = noise.BackgroundSpeech([bg], snr=10.0, seed=7)
+    aug = noise_studio.BackgroundSpeech([bg], snr=10.0, seed=7)
     out = aug(mono_sine)
 
     assert out.transcript == "hello world"
@@ -26,7 +26,7 @@ def test_babble_generation_multiple_speakers(mono_sine: Audio) -> None:
         Audio(samples=make_speech_like(0.8, 16000, f), sample_rate=16000)
         for f in (120.0, 165.0, 210.0)
     ]
-    babble = noise.AddBackgroundBabble(pool, num_speakers=3, snr=6.0, seed=11)
+    babble = noise_studio.AddBackgroundBabble(pool, num_speakers=3, snr=6.0, seed=11)
     out = babble(mono_sine)
 
     assert out.transcript == mono_sine.transcript
@@ -49,7 +49,7 @@ def test_multi_speaker_mix_updates_transcript_and_annotations() -> None:
         metadata={"speaker_id": "bob"},
     )
 
-    mixer = noise.MultiSpeakerMix([spk1], overlap_ratio=0.2, seed=42)
+    mixer = noise_studio.MultiSpeakerMix([spk1], overlap_ratio=0.2, seed=42)
     mixed = mixer(spk0)
 
     assert mixed.transcript_valid is True
@@ -64,11 +64,11 @@ def test_multi_speaker_mix_prevents_silent_transcript_corruption() -> None:
     spk0 = Audio(samples=make_speech_like(0.4, 16000), sample_rate=16000, transcript="only me")
     spk_unlabeled = Audio(samples=make_speech_like(0.4, 16000), sample_rate=16000, transcript=None)
 
-    strict_mixer = noise.MultiSpeakerMix([spk_unlabeled], on_missing_transcript="raise")
+    strict_mixer = noise_studio.MultiSpeakerMix([spk_unlabeled], on_missing_transcript="raise")
     with pytest.raises(TranscriptIntegrityError):
         strict_mixer(spk0)
 
-    safe_invalidate = noise.MultiSpeakerMix([spk_unlabeled], transcript_mode="invalidate")
+    safe_invalidate = noise_studio.MultiSpeakerMix([spk_unlabeled], transcript_mode="invalidate")
     out = safe_invalidate(spk0)
     assert out.transcript is None
     assert out.transcript_valid is False

@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import noise
-from noise.integrations import (
+import noise_studio
+from noise_studio.integrations import (
     AugmentedAudioDataset,
     HFAudioAugmenter,
     TorchAudioTransform,
@@ -22,7 +22,7 @@ def test_core_import_does_not_require_ml_frameworks() -> None:
     import sys
 
     code = (
-        "import sys, noise; "
+        "import sys, noise_studio; "
         "assert 'torch' not in sys.modules; "
         "assert 'datasets' not in sys.modules"
     )
@@ -34,7 +34,7 @@ def test_torch_transform_and_dataset(temp_audio_dir: Path) -> None:
     torch = pytest.importorskip("torch")
     from torch.utils.data import DataLoader
 
-    pipeline = noise.Compose([noise.AddNoise(snr=12.0, noise_type="white"), noise.Volume()])
+    pipeline = noise_studio.Compose([noise_studio.AddNoise(snr=12.0, noise_type="white"), noise_studio.Volume()])
     t_transform = TorchAudioTransform(pipeline, sample_rate=16000, seed=10)
 
     tensor_in = torch.from_numpy(make_sine(440.0, 0.5, 16000))
@@ -78,7 +78,7 @@ def test_huggingface_dataset_integration() -> None:
         }
     )
 
-    pipeline = noise.Compose([noise.AddNoise(snr=10.0, noise_type="pink")])
+    pipeline = noise_studio.Compose([noise_studio.AddNoise(snr=10.0, noise_type="pink")])
     aug_ds = augment_hf_dataset(ds, pipeline, seed=123, batch_size=2)
     assert len(aug_ds) == 2
     assert aug_ds[0]["text"] == "one"

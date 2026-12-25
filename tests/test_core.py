@@ -7,10 +7,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import noise
-from noise.core.audio import Audio
-from noise.core.pipeline import Compose, OneOf, SomeOf
-from noise.exceptions import AudioValidationError
+import noise_studio
+from noise_studio.core.audio import Audio
+from noise_studio.core.pipeline import Compose, OneOf, SomeOf
+from noise_studio.exceptions import AudioValidationError
 
 
 def test_audio_validation_rejects_invalid_inputs() -> None:
@@ -61,9 +61,9 @@ def test_audio_properties_and_conversions(stereo_sine: Audio, tmp_path: Path) ->
 def test_pipeline_numpy_and_audio_io_shapes(mono_sine: Audio, stereo_sine: Audio) -> None:
     pipeline = Compose(
         [
-            noise.AddNoise(snr=(10, 15), noise_type="white"),
-            noise.Volume(min_gain=-3, max_gain=3),
-            noise.Reverb(),
+            noise_studio.AddNoise(snr=(10, 15), noise_type="white"),
+            noise_studio.Volume(min_gain=-3, max_gain=3),
+            noise_studio.Reverb(),
         ],
         seed=123,
     )
@@ -90,10 +90,10 @@ def test_pipeline_numpy_and_audio_io_shapes(mono_sine: Audio, stereo_sine: Audio
 def test_pipeline_reproducibility_and_serialization(mono_sine: Audio, tmp_path: Path) -> None:
     nested = Compose(
         [
-            noise.AddNoise(snr=(5, 20), noise_type="pink"),
-            OneOf([noise.Volume(min_gain=-6, max_gain=6), noise.LowPassFilter(cutoff_hz=3000)]),
+            noise_studio.AddNoise(snr=(5, 20), noise_type="pink"),
+            OneOf([noise_studio.Volume(min_gain=-6, max_gain=6), noise_studio.LowPassFilter(cutoff_hz=3000)]),
             SomeOf(
-                [noise.Clipping(threshold=0.7), noise.HighPassFilter(cutoff_hz=120)],
+                [noise_studio.Clipping(threshold=0.7), noise_studio.HighPassFilter(cutoff_hz=120)],
                 num_transforms=(1, 2),
             ),
         ],
@@ -112,7 +112,7 @@ def test_pipeline_reproducibility_and_serialization(mono_sine: Audio, tmp_path: 
 
 
 def test_probability_zero_skips_transform(mono_sine: Audio) -> None:
-    aug = noise.Volume(min_gain=12, max_gain=12, p=0.0, seed=42)
+    aug = noise_studio.Volume(min_gain=12, max_gain=12, p=0.0, seed=42)
     out = aug(mono_sine)
     assert np.allclose(out.samples, mono_sine.samples)
     assert out.history[0]["params"]["applied"] is False

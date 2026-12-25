@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from noise.core.audio import Audio
-from noise.utils.audio_io import save_audio
+from noise_studio.core.audio import Audio
+from noise_studio.utils.audio_io import save_audio
 
 
 def make_sine(
