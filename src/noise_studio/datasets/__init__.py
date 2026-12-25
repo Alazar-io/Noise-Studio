@@ -1,14 +1,14 @@
 """Offline dataset augmentation engine and manifest utilities."""
 
-from noise.datasets.generator import (
+from noise_studio.datasets.generator import (
     DatasetGenerator,
     GenerationSummary,
     iter_directory_items,
     iter_manifest_items,
 )
-from noise.datasets.manifest import DatasetItem, DatasetManifest, ManifestEntry
-from noise.datasets.processor import AudioProcessor
-from noise.datasets.resume import ResumeTracker
+from noise_studio.datasets.manifest import DatasetItem, DatasetManifest, ManifestEntry
+from noise_studio.datasets.processor import AudioProcessor
+from noise_studio.datasets.resume import ResumeTracker
 
 __all__ = [
     "AudioProcessor",

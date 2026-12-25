@@ -8,10 +8,10 @@ from typing import Any
 
 import numpy as np
 
-from noise.core.audio import Audio
-from noise.core.base import BaseAugmentation
-from noise.core.random import derive_seed, make_rng
-from noise.utils.audio_io import load_audio
+from noise_studio.core.audio import Audio
+from noise_studio.core.base import BaseAugmentation
+from noise_studio.core.random import derive_seed, make_rng
+from noise_studio.utils.audio_io import load_audio
 
 
 def _require_torch() -> Any:
@@ -19,7 +19,7 @@ def _require_torch() -> Any:
         import torch
     except ImportError as exc:
         raise ImportError(
-            "PyTorch integration requires 'torch'. Install with: pip install noise-audio[torch]"
+            "PyTorch integration requires 'torch'. Install with: pip install noise-studio[torch]"
         ) from exc
     return torch
 

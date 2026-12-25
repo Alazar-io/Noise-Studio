@@ -1,4 +1,4 @@
-"""Logging configuration utilities for NOISE."""
+"""Logging configuration utilities for Noise Studio."""
 
 from __future__ import annotations
 
@@ -7,17 +7,17 @@ import logging
 _DEFAULT_FORMAT = "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
 
 
-def get_logger(name: str = "noise") -> logging.Logger:
-    """Return a logger within the ``noise`` namespace."""
+def get_logger(name: str = "noise_studio") -> logging.Logger:
+    """Return a logger within the ``noise_studio`` namespace."""
     logger = logging.getLogger(name)
-    if not logging.getLogger("noise").handlers:
-        logging.getLogger("noise").addHandler(logging.NullHandler())
+    if not logging.getLogger("noise_studio").handlers:
+        logging.getLogger("noise_studio").addHandler(logging.NullHandler())
     return logger
 
 
 def configure_logging(level: int | str = logging.INFO, fmt: str = _DEFAULT_FORMAT) -> logging.Logger:
-    """Configure a console stream handler on the root ``noise`` logger."""
-    logger = logging.getLogger("noise")
+    """Configure a console stream handler on the root ``noise_studio`` logger."""
+    logger = logging.getLogger("noise_studio")
     if isinstance(level, str):
         resolved = getattr(logging, level.upper(), None)
         if not isinstance(resolved, int):

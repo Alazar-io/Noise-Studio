@@ -9,8 +9,8 @@ from typing import Any
 
 import numpy as np
 
-from noise.utils.audio_io import load_audio, resample_audio, save_audio
-from noise.utils.validation import validate_sample_rate, validate_waveform
+from noise_studio.utils.audio_io import load_audio, resample_audio, save_audio
+from noise_studio.utils.validation import validate_sample_rate, validate_waveform
 
 
 @dataclass

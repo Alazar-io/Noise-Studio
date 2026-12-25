@@ -10,8 +10,8 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 
-from noise.exceptions import AudioValidationError
-from noise.utils.validation import validate_sample_rate, validate_waveform
+from noise_studio.exceptions import AudioValidationError
+from noise_studio.utils.validation import validate_sample_rate, validate_waveform
 
 
 def resample_audio(

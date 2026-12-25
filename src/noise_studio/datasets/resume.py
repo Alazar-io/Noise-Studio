@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from noise.datasets.manifest import DatasetManifest
+from noise_studio.datasets.manifest import DatasetManifest
 
 
 class ResumeTracker:

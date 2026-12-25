@@ -9,12 +9,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from noise.core.base import BaseAugmentation
-from noise.datasets.manifest import DatasetItem, DatasetManifest, ManifestEntry
-from noise.datasets.processor import AudioProcessor
-from noise.datasets.resume import ResumeTracker
-from noise.resources.validation import AUDIO_EXTENSIONS
-from noise.utils.logging import get_logger
+from noise_studio.core.base import BaseAugmentation
+from noise_studio.datasets.manifest import DatasetItem, DatasetManifest, ManifestEntry
+from noise_studio.datasets.processor import AudioProcessor
+from noise_studio.datasets.resume import ResumeTracker
+from noise_studio.resources.validation import AUDIO_EXTENSIONS
+from noise_studio.utils.logging import get_logger
 
 _logger = get_logger(__name__)
 

@@ -7,10 +7,14 @@ from typing import Any, ClassVar
 
 import numpy as np
 
-from noise.core.audio import Audio
-from noise.core.config import get_config
-from noise.core.random import make_rng
-from noise.utils.validation import validate_probability, validate_sample_rate, validate_waveform
+from noise_studio.core.audio import Audio
+from noise_studio.core.config import get_config
+from noise_studio.core.random import make_rng
+from noise_studio.utils.validation import (
+    validate_probability,
+    validate_sample_rate,
+    validate_waveform,
+)
 
 _AUGMENTATION_REGISTRY: dict[str, type[BaseAugmentation]] = {}
 
@@ -25,7 +29,7 @@ def get_augmentation_class(type_name: str) -> type[BaseAugmentation]:
 class BaseAugmentation(ABC):
     """Abstract base class for NOISE audio augmentations.
 
-    All subclasses accept either an :class:`~noise.core.audio.Audio` object or a
+    All subclasses accept either an :class:`~noise_studio.core.audio.Audio` object or a
     NumPy waveform array (1D ``(samples,)`` or 2D ``(channels, samples)``) and
     return the same container type without mutating the input.
     """

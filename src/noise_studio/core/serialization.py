@@ -13,8 +13,8 @@ from typing import Any
 
 import numpy as np
 
-from noise.core.audio import Audio
-from noise.utils.validation import validate_sample_rate, validate_waveform
+from noise_studio.core.audio import Audio
+from noise_studio.utils.validation import validate_sample_rate, validate_waveform
 
 MAX_INLINE_SERIALIZATION_BYTES = 8 * 1024 * 1024  # 8 MiB per serialized transform
 
@@ -44,7 +44,7 @@ def serialize_ndarray(
     if len(raw) > max_bytes:
         raise ValueError(
             f"Inline array size ({len(raw)} bytes) exceeds safe JSON serialization limit "
-            f"({max_bytes} bytes). Use file paths or noise.resources.register() instead."
+            f"({max_bytes} bytes). Use file paths or noise_studio.resources.register() instead."
         )
     return {
         "__noise_type__": "ndarray",
@@ -113,7 +113,7 @@ def serialize_audio(
     *,
     max_bytes: int = MAX_INLINE_SERIALIZATION_BYTES,
 ) -> dict[str, Any]:
-    """Serialize an in-memory :class:`~noise.core.audio.Audio` instance safely."""
+    """Serialize an in-memory :class:`~noise_studio.core.audio.Audio` instance safely."""
     if not isinstance(audio, Audio):
         raise TypeError(f"Expected Audio instance, got {type(audio).__name__}.")
     return {
@@ -133,7 +133,7 @@ def deserialize_audio(
     *,
     max_bytes: int = MAX_INLINE_SERIALIZATION_BYTES,
 ) -> Audio:
-    """Reconstruct and validate an :class:`~noise.core.audio.Audio` instance."""
+    """Reconstruct and validate an :class:`~noise_studio.core.audio.Audio` instance."""
     if isinstance(payload, Audio):
         return payload.clone()
     if not isinstance(payload, dict) or payload.get("__noise_type__") != "Audio":

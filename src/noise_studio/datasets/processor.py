@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from noise.core.audio import Audio
-from noise.core.base import BaseAugmentation
-from noise.core.random import derive_seed, make_rng
-from noise.datasets.manifest import DatasetItem, ManifestEntry
+from noise_studio.core.audio import Audio
+from noise_studio.core.base import BaseAugmentation
+from noise_studio.core.random import derive_seed, make_rng
+from noise_studio.datasets.manifest import DatasetItem, ManifestEntry
 
 
 class AudioProcessor:

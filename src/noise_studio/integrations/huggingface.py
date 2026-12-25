@@ -6,9 +6,9 @@ from typing import Any
 
 import numpy as np
 
-from noise.core.audio import Audio
-from noise.core.base import BaseAugmentation
-from noise.core.random import derive_seed, make_rng
+from noise_studio.core.audio import Audio
+from noise_studio.core.base import BaseAugmentation
+from noise_studio.core.random import derive_seed, make_rng
 
 
 def _require_hf_datasets() -> Any:
@@ -17,7 +17,7 @@ def _require_hf_datasets() -> Any:
     except ImportError as exc:
         raise ImportError(
             "Hugging Face integration requires 'datasets'. "
-            "Install with: pip install noise-audio[hf]"
+            "Install with: pip install noise-studio[hf]"
         ) from exc
     return datasets
 

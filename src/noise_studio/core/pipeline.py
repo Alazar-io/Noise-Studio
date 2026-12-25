@@ -9,10 +9,10 @@ from typing import Any
 
 import numpy as np
 
-from noise.core.audio import Audio
-from noise.core.base import BaseAugmentation
-from noise.core.random import spawn_rng
-from noise.utils.validation import validate_range
+from noise_studio.core.audio import Audio
+from noise_studio.core.base import BaseAugmentation
+from noise_studio.core.random import spawn_rng
+from noise_studio.utils.validation import validate_range
 
 
 def _normalize_transforms(transforms: Sequence[BaseAugmentation]) -> list[BaseAugmentation]:

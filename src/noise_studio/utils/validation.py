@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import DTypeLike
 
-from noise.exceptions import AudioValidationError
+from noise_studio.exceptions import AudioValidationError
 
 
 def validate_sample_rate(sample_rate: Any, name: str = "sample_rate") -> int:
