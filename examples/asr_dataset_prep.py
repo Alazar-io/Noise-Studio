@@ -1,12 +1,12 @@
 """Example: Generating an augmented offline ASR dataset with resume support."""
 
-from pathlib import Path
 import tempfile
+from pathlib import Path
 
 import numpy as np
 
-import noise
-from noise.datasets import DatasetGenerator
+import noise_studio
+from noise_studio.datasets import DatasetGenerator
 
 
 def main() -> None:
@@ -21,14 +21,14 @@ def main() -> None:
         for i in range(3):
             wav = 0.3 * np.sin(2 * np.pi * (300 + i * 100) * t)
             wav_path = in_dir / f"utt_{i}.wav"
-            noise.save_audio(wav_path, wav, sr)
+            noise_studio.save_audio(wav_path, wav, sr)
             wav_path.with_suffix(".txt").write_text(f"sample transcript {i}", encoding="utf-8")
 
-        pipeline = noise.Compose(
+        pipeline = noise_studio.Compose(
             [
-                noise.AddNoise(snr=(5, 15), noise_type="gaussian"),
-                noise.Volume(min_gain=-4, max_gain=4),
-                noise.Reverb(wet_dry=0.3),
+                noise_studio.AddNoise(snr=(5, 15), noise_type="gaussian"),
+                noise_studio.Volume(min_gain=-4, max_gain=4),
+                noise_studio.Reverb(wet_dry=0.3),
             ]
         )
 

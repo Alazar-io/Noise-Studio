@@ -1,12 +1,12 @@
 """Example: Using NOISE with PyTorch DataLoader for on-the-fly ASR augmentation."""
 
-from pathlib import Path
 import tempfile
+from pathlib import Path
 
 import numpy as np
 
-import noise
-from noise.integrations.torch import AugmentedAudioDataset
+import noise_studio
+from noise_studio.integrations.torch import AugmentedAudioDataset
 
 
 def main() -> None:
@@ -21,13 +21,13 @@ def main() -> None:
         for idx in range(4):
             fpath = tmp_path / f"sample_{idx}.wav"
             wav = 0.3 * np.sin(2.0 * np.pi * (300 + idx * 50) * t)
-            noise.save_audio(fpath, wav, sr)
+            noise_studio.save_audio(fpath, wav, sr)
             items.append((fpath, f"example transcript {idx}"))
 
-        pipeline = noise.Compose(
+        pipeline = noise_studio.Compose(
             [
-                noise.AddNoise(snr=(5, 18), noise_type="pink"),
-                noise.Volume(min_gain=-3, max_gain=3),
+                noise_studio.AddNoise(snr=(5, 18), noise_type="pink"),
+                noise_studio.Volume(min_gain=-3, max_gain=3),
             ]
         )
 

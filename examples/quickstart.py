@@ -2,24 +2,24 @@
 
 import numpy as np
 
-import noise
+import noise_studio
 
 
 def main() -> None:
     sr = 16000
     t = np.arange(sr, dtype=np.float32) / sr
-    clean = noise.Audio(
+    clean = noise_studio.Audio(
         samples=(0.3 * np.sin(2 * np.pi * 440.0 * t)).astype(np.float32),
         sample_rate=sr,
         transcript="hello world",
     )
 
-    pipeline = noise.Compose(
+    pipeline = noise_studio.Compose(
         [
-            noise.AddNoise(snr=(8, 18), noise_type="pink"),
-            noise.Volume(min_gain=-3, max_gain=3),
-            noise.Reverb(wet_dry=(0.2, 0.5)),
-            noise.TelephoneBand(p=0.5),
+            noise_studio.AddNoise(snr=(8, 18), noise_type="pink"),
+            noise_studio.Volume(min_gain=-3, max_gain=3),
+            noise_studio.Reverb(wet_dry=(0.2, 0.5)),
+            noise_studio.TelephoneBand(p=0.5),
         ],
         seed=42,
     )
