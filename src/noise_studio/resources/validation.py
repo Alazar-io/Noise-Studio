@@ -6,7 +6,7 @@ import hashlib
 from collections.abc import Iterable
 from pathlib import Path
 
-from noise.exceptions import ChecksumMismatchError
+from noise_studio.exceptions import ChecksumMismatchError
 
 AUDIO_EXTENSIONS: frozenset[str] = frozenset({".wav", ".flac", ".ogg", ".aiff", ".aif", ".au", ".mp3"})
 

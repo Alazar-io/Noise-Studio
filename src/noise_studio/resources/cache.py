@@ -7,7 +7,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from noise.resources.validation import scan_audio_files
+from noise_studio.resources.validation import scan_audio_files
 
 
 def _dir_size_and_count(directory: Path) -> tuple[int, int]:

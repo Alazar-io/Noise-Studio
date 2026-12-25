@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from noise.resources.validation import scan_audio_files
-from noise.utils.audio_io import get_audio_info
+from noise_studio.resources.validation import scan_audio_files
+from noise_studio.utils.audio_io import get_audio_info
 
 
 def build_resource_manifest(
