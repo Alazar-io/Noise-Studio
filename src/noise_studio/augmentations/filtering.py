@@ -7,12 +7,12 @@ from typing import Any
 import numpy as np
 from scipy.signal import butter, sosfilt, sosfiltfilt
 
-from noise.core.audio import Audio
-from noise.core.base import BaseAugmentation
-from noise.core.random import sample_uniform
-from noise.utils.audio_io import resample_audio
-from noise.utils.logging import get_logger
-from noise.utils.validation import validate_range
+from noise_studio.core.audio import Audio
+from noise_studio.core.base import BaseAugmentation
+from noise_studio.core.random import sample_uniform
+from noise_studio.utils.audio_io import resample_audio
+from noise_studio.utils.logging import get_logger
+from noise_studio.utils.validation import validate_range
 
 _logger = get_logger(__name__)
 

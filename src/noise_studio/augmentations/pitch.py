@@ -7,11 +7,11 @@ from typing import Any
 import numpy as np
 from scipy.signal import resample_poly
 
-from noise.augmentations.time_stretch import phase_vocoder_stretch
-from noise.core.audio import Audio
-from noise.core.base import BaseAugmentation
-from noise.core.random import sample_uniform
-from noise.utils.validation import validate_range
+from noise_studio.augmentations.time_stretch import phase_vocoder_stretch
+from noise_studio.core.audio import Audio
+from noise_studio.core.base import BaseAugmentation
+from noise_studio.core.random import sample_uniform
+from noise_studio.utils.validation import validate_range
 
 
 class PitchShift(BaseAugmentation):

@@ -7,10 +7,10 @@ from typing import Any
 import numpy as np
 from scipy.signal import istft, stft
 
-from noise.core.audio import Audio
-from noise.core.base import BaseAugmentation
-from noise.core.random import sample_uniform
-from noise.utils.validation import validate_range, validate_waveform
+from noise_studio.core.audio import Audio
+from noise_studio.core.base import BaseAugmentation
+from noise_studio.core.random import sample_uniform
+from noise_studio.utils.validation import validate_range, validate_waveform
 
 
 def _linear_stretch_channel(channel: np.ndarray, target_len: int, dtype: np.dtype[Any]) -> np.ndarray:

@@ -6,10 +6,10 @@ from typing import Any
 
 import numpy as np
 
-from noise.core.audio import Audio
-from noise.core.base import BaseAugmentation
-from noise.core.random import sample_uniform
-from noise.utils.validation import validate_range
+from noise_studio.core.audio import Audio
+from noise_studio.core.base import BaseAugmentation
+from noise_studio.core.random import sample_uniform
+from noise_studio.utils.validation import validate_range
 
 
 def db_to_linear(db: float) -> float:

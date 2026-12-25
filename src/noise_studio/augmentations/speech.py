@@ -8,26 +8,30 @@ from typing import Any
 
 import numpy as np
 
-from noise.augmentations.mixing import (
+from noise_studio.augmentations.mixing import (
     align_audio_channels_and_sr,
+    apply_clipping_policy,
+    compute_rms_energy,
+    fit_audio_duration,
     place_segment,
     scale_to_relative_rms,
 )
-from noise.augmentations.noise import _collect_audio_paths, compute_rms
-from noise.augmentations.volume import db_to_linear
-from noise.core.audio import Audio
-from noise.core.base import BaseAugmentation
-from noise.core.random import sample_choice, sample_int, sample_uniform
-from noise.core.serialization import (
+from noise_studio.augmentations.noise import _collect_audio_paths, compute_rms
+from noise_studio.augmentations.volume import db_to_linear
+from noise_studio.core.audio import Audio
+from noise_studio.core.base import BaseAugmentation
+from noise_studio.core.config import get_config
+from noise_studio.core.random import make_rng, sample_choice, sample_int, sample_uniform
+from noise_studio.core.serialization import (
     MAX_INLINE_SERIALIZATION_BYTES,
     deserialize_audio,
     deserialize_speech_sources,
     serialize_audio,
     serialize_speech_sources,
 )
-from noise.exceptions import TranscriptIntegrityError
-from noise.utils.audio_io import load_audio
-from noise.utils.validation import validate_range
+from noise_studio.exceptions import TranscriptIntegrityError
+from noise_studio.utils.audio_io import load_audio
+from noise_studio.utils.validation import validate_range
 
 SpeakerSource = Audio | tuple[np.ndarray, int] | str | Path
 
@@ -42,7 +46,9 @@ def _coerce_audio(item: SpeakerSource, default_sr: int) -> tuple[Audio, str | No
     if isinstance(item, (str, Path)):
         path = Path(item)
         samples, sr = load_audio(path)
-        return Audio(samples=samples, sample_rate=sr, metadata={"source_path": str(path)}), str(path)
+        return Audio(samples=samples, sample_rate=sr, metadata={"source_path": str(path)}), str(
+            path
+        )
     raise TypeError(f"Unsupported speech source type: {type(item).__name__}.")
 
 
@@ -115,13 +121,19 @@ class BackgroundSpeech(BaseAugmentation):
             audio_obj, src = _coerce_audio(chosen_item, default_sr)
             return audio_obj, src or "in_memory"
         assert self.resource is not None
-        from noise.resources.manager import resources as default_resources
+        from noise_studio.resources.manager import resources as default_resources
 
-        chosen = default_resources.sample_file(
-            self.resource, category=self.resource_category, rng=rng
-        )
+        if default_resources.has_resource(self.resource):
+            chosen = default_resources.sample_file(
+                self.resource, category=self.resource_category, rng=rng
+            )
+            audio_obj, _ = _coerce_audio(chosen, default_sr)
+            return audio_obj, f"{self.resource}:{chosen.name}"
+
+        rec = default_resources.resolve_hub_query(self.resource, rng=rng)
+        chosen = default_resources.fetch_hub_recording(rec)
         audio_obj, _ = _coerce_audio(chosen, default_sr)
-        return audio_obj, f"{self.resource}:{chosen.name}"
+        return audio_obj, f"hub:{rec.recording_id}"
 
     def apply(
         self,
@@ -241,7 +253,9 @@ class AddBackgroundBabble(BaseAugmentation):
         low_spk, high_spk = validate_range(num_speakers, "num_speakers", min_val=1, max_val=32)
         self.num_speakers = (int(low_spk), int(high_spk))
         self.snr = validate_range(snr, "snr")
-        self.speaker_gain_jitter_db = validate_range(speaker_gain_jitter_db, "speaker_gain_jitter_db")
+        self.speaker_gain_jitter_db = validate_range(
+            speaker_gain_jitter_db, "speaker_gain_jitter_db"
+        )
         self.start_time_mode = start_time_mode
         self.prevent_clipping = bool(prevent_clipping)
         self.clip_peak = float(clip_peak)
@@ -280,13 +294,19 @@ class AddBackgroundBabble(BaseAugmentation):
             audio_obj, src = _coerce_audio(chosen_item, default_sr)
             return audio_obj, src or "in_memory"
         assert self.resource is not None
-        from noise.resources.manager import resources as default_resources
+        from noise_studio.resources.manager import resources as default_resources
 
-        chosen = default_resources.sample_file(
-            self.resource, category=self.resource_category, rng=rng
-        )
+        if default_resources.has_resource(self.resource):
+            chosen = default_resources.sample_file(
+                self.resource, category=self.resource_category, rng=rng
+            )
+            audio_obj, _ = _coerce_audio(chosen, default_sr)
+            return audio_obj, f"{self.resource}:{chosen.name}"
+
+        rec = default_resources.resolve_hub_query(self.resource, rng=rng)
+        chosen = default_resources.fetch_hub_recording(rec)
         audio_obj, _ = _coerce_audio(chosen, default_sr)
-        return audio_obj, f"{self.resource}:{chosen.name}"
+        return audio_obj, f"hub:{rec.recording_id}"
 
     def apply(
         self,
@@ -436,7 +456,9 @@ class MultiSpeakerMix(BaseAugmentation):
             self.num_additional = (int(low_n), int(high_n))
 
         self.speaker_gain_db = validate_range(speaker_gain_db, "speaker_gain_db")
-        self.overlap_ratio = validate_range(overlap_ratio, "overlap_ratio", min_val=0.0, max_val=1.0)
+        self.overlap_ratio = validate_range(
+            overlap_ratio, "overlap_ratio", min_val=0.0, max_val=1.0
+        )
         self.transcript_mode = transcript_mode
         self.on_missing_transcript = on_missing_transcript
         self.prevent_clipping = bool(prevent_clipping)
@@ -525,9 +547,7 @@ class MultiSpeakerMix(BaseAugmentation):
 
         if effective_mode == "concatenate" and not missing_any:
             combined_transcript: str | None = " ".join(
-                str(ann["transcript"]).strip()
-                for ann in speaker_annotations
-                if ann["transcript"]
+                str(ann["transcript"]).strip() for ann in speaker_annotations if ann["transcript"]
             )
             transcript_valid = True
         else:
@@ -586,3 +606,176 @@ class MultiSpeakerMix(BaseAugmentation):
             raise ValueError("Serialized MultiSpeakerMix must include a non-empty 'speakers' list.")
         params["speakers"] = [deserialize_audio(item) for item in raw_speakers]
         return cls(**params)
+
+
+def generate_babble(
+    speakers: int = 3,
+    *,
+    duration: float = 10.0,
+    sample_rate: int = 16000,
+    num_channels: int = 1,
+    speech_sources: Sequence[SpeakerSource] | str | Path | None = None,
+    resource: str | None = "speech",
+    speaker_gain_jitter_db: float | tuple[float, float] = (-4.0, 4.0),
+    loop: bool = True,
+    loop_mode: str = "crossfade",
+    crossfade_sec: float = 0.05,
+    reverb: bool | float = False,
+    rms_level: float = 0.1,
+    clip_peak: float = 0.99,
+    clipping: str = "limit",
+    repo_id: str | None = None,
+    revision: str | None = None,
+    seed: int | None = None,
+) -> Audio:
+    """Synthesize a multi-speaker background babble :class:`~noise_studio.core.audio.Audio`.
+
+    Selects ``speakers`` speech recordings (from ``speech_sources`` or on demand from
+    the Hugging Face Hub / registered resource matching ``resource``), applies random
+    starting offsets and per-speaker gain jitter, mixes them together, optionally
+    applies room reverberation, and scales the output to ``rms_level``.
+    """
+    if speakers < 1:
+        raise ValueError(f"speakers must be >= 1, got {speakers}.")
+    if duration <= 0:
+        raise ValueError(f"duration must be > 0, got {duration}.")
+    if sample_rate <= 0:
+        raise ValueError(f"sample_rate must be > 0, got {sample_rate}.")
+    if num_channels < 1:
+        raise ValueError(f"num_channels must be >= 1, got {num_channels}.")
+
+    rng = make_rng(seed)
+    target_samples = max(1, int(round(duration * sample_rate)))
+    jitter_range = validate_range(speaker_gain_jitter_db, "speaker_gain_jitter_db")
+    cfg = get_config()
+    eff_repo_id = repo_id or cfg.hub_repo_id
+    eff_revision = revision or cfg.hub_revision
+
+    pool_audios: list[tuple[Audio, dict[str, Any]]] = []
+
+    if speech_sources is not None:
+        if isinstance(speech_sources, (str, Path)):
+            file_pool = _collect_audio_paths([speech_sources])
+            raw_pool: Sequence[SpeakerSource] = file_pool
+        else:
+            items = list(speech_sources)
+            if not items:
+                raise ValueError("speech_sources cannot be empty.")
+            if all(isinstance(x, (str, Path)) for x in items):
+                path_items: list[str | Path] = [x for x in items if isinstance(x, (str, Path))]
+                raw_pool = _collect_audio_paths(path_items)
+            else:
+                raw_pool = items
+
+        indices = rng.choice(len(raw_pool), size=speakers, replace=len(raw_pool) < speakers)
+        for idx in indices:
+            item = raw_pool[int(idx)]
+            aud, src_label = _coerce_audio(item, sample_rate)
+            pool_audios.append((aud, {"source": src_label or "in_memory"}))
+    elif resource is not None:
+        from noise_studio.resources.manager import resources as default_resources
+
+        if default_resources.has_resource(resource) and resource != "noise-resources":
+            sel = default_resources.get(resource, category="speech")
+            files = sel.files
+            indices = rng.choice(len(files), size=speakers, replace=len(files) < speakers)
+            for idx in indices:
+                chosen = files[int(idx)]
+                aud, _ = _coerce_audio(chosen, sample_rate)
+                pool_audios.append(
+                    (
+                        aud,
+                        {
+                            "source": f"resource:{resource}/{chosen.name}",
+                            "resource": resource,
+                            "source_path": str(chosen),
+                        },
+                    )
+                )
+        else:
+            cat = default_resources.catalog(repo_id=eff_repo_id, revision=eff_revision)
+            query = "speech" if resource == "noise-resources" else resource
+            matches = cat.resolve_query(query)
+            indices = rng.choice(len(matches), size=speakers, replace=len(matches) < speakers)
+            for idx in indices:
+                rec = matches[int(idx)]
+                chosen = default_resources.fetch_hub_recording(
+                    rec, repo_id=eff_repo_id, revision=eff_revision
+                )
+                aud, _ = _coerce_audio(chosen, sample_rate)
+                pool_audios.append(
+                    (
+                        aud,
+                        {
+                            "source": f"hub:{rec.recording_id}",
+                            "resource_id": rec.recording_id,
+                            "dataset": rec.dataset,
+                            "repo_id": eff_repo_id,
+                            "revision": eff_revision,
+                            "source_path": rec.repo_path,
+                            "license_status": rec.license_status,
+                        },
+                    )
+                )
+    else:
+        raise ValueError("generate_babble requires either speech_sources or resource.")
+
+    canvas = np.zeros((num_channels, target_samples), dtype=np.float64)
+    speaker_records: list[dict[str, Any]] = []
+
+    for spk_idx, (spk_audio, spk_meta) in enumerate(pool_audios):
+        aligned, fit_info = fit_audio_duration(
+            spk_audio.samples,
+            source_sr=spk_audio.sample_rate,
+            target_sr=sample_rate,
+            target_channels=num_channels,
+            target_samples=target_samples,
+            loop=loop,
+            loop_mode=loop_mode,
+            crossfade_sec=crossfade_sec,
+            random_start=True,
+            short_policy="pad_zero" if not loop else "error",
+            rng=rng,
+        )
+        gain_db = sample_uniform(rng, jitter_range)
+        spk_rms = compute_rms_energy(aligned)
+        if spk_rms > 1e-12:
+            aligned = (aligned / spk_rms) * db_to_linear(gain_db)
+        canvas += aligned
+        speaker_records.append(
+            {
+                "speaker_slot": spk_idx,
+                **spk_meta,
+                **fit_info,
+                "gain_db": round(gain_db, 4),
+            }
+        )
+
+    if reverb:
+        from noise_studio.augmentations.reverb import Reverb
+
+        wet_dry = 0.35 if reverb is True else float(reverb)
+        reverb_tx = Reverb(wet_dry=wet_dry, seed=seed)
+        temp_audio = Audio(samples=canvas.astype(np.float32), sample_rate=sample_rate)
+        canvas = reverb_tx.apply(temp_audio, rng, record_history=False).as_2d().astype(np.float64)
+
+    cur_rms = compute_rms_energy(canvas)
+    if rms_level > 0 and cur_rms > 1e-12:
+        canvas = canvas * (rms_level / cur_rms)
+
+    canvas, clip_info = apply_clipping_policy(canvas, policy=clipping, clip_peak=clip_peak)
+    out = canvas[0] if num_channels == 1 else canvas
+    result = Audio(
+        samples=np.asarray(out, dtype=np.float32),
+        sample_rate=sample_rate,
+        metadata={
+            "source": "babble",
+            "num_speakers": speakers,
+            "reverb": reverb,
+            "rms_level": rms_level,
+            "seed": seed,
+            "speakers": speaker_records,
+            **clip_info,
+        },
+    )
+    return result

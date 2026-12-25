@@ -11,12 +11,12 @@ from typing import Any
 
 import numpy as np
 
-from noise.augmentations.volume import db_to_linear
-from noise.core.audio import Audio
-from noise.core.base import BaseAugmentation
-from noise.core.random import sample_int, sample_uniform
-from noise.utils.audio_io import load_audio, resample_audio, save_audio
-from noise.utils.validation import validate_range
+from noise_studio.augmentations.volume import db_to_linear
+from noise_studio.core.audio import Audio
+from noise_studio.core.base import BaseAugmentation
+from noise_studio.core.random import sample_int, sample_uniform
+from noise_studio.utils.audio_io import load_audio, resample_audio, save_audio
+from noise_studio.utils.validation import validate_range
 
 # Approximate EQ response curves (frequency Hz -> gain dB).
 # These are simplified frequency-shaping approximations, not physical transducer models.
