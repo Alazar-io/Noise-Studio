@@ -1,15 +1,15 @@
 cff-version: 1.2.0
-title: "NOISE: A Resource-Aware Audio Augmentation Toolkit for Speech AI and Audio Machine Learning"
-message: "If you use NOISE in your research or dataset preparation pipelines, please cite it using this metadata."
+title: "Noise Studio: A Resource-Aware Audio Augmentation Toolkit for Speech AI and Audio Machine Learning"
+message: "If you use Noise Studio in your research or dataset preparation pipelines, please cite it using this metadata."
 type: software
 authors:
   - name: "Alazar"
     email: "lazarus4142@gmail.com"
-repository-code: "https://github.com/Alazar-io/Noise"
-url: "https://github.com/Alazar-io/Noise"
+repository-code: "https://github.com/Alazar-io/Noise-Studio"
+url: "https://github.com/Alazar-io/Noise-Studio"
 license: Apache-2.0
-version: "0.1.0"
-date-released: "2026-12-22"
+version: "0.2.0rc1"
+date-released: "2026-12-24"
 keywords:
   - audio-augmentation
   - automatic-speech-recognition
