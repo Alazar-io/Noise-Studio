@@ -1,6 +1,7 @@
 """NOISE: A comprehensive, resource-aware audio augmentation toolkit for speech AI."""
 
-from noise.augmentations import (
+from noise_studio.api import add_noise, apply, generate, load, mix
+from noise_studio.augmentations import (
     AddBackgroundBabble,
     AddBrownNoise,
     AddGaussianNoise,
@@ -13,10 +14,12 @@ from noise.augmentations import (
     BitDepthReduction,
     Clipping,
     CodecSimulation,
+    Echo,
     GainPerturbation,
     HighPassFilter,
     LowPassFilter,
     MicrophoneProfile,
+    MixSources,
     MultiSpeakerMix,
     Normalize,
     PitchShift,
@@ -28,14 +31,16 @@ from noise.augmentations import (
     TimeStretch,
     Volume,
     compute_rms,
+    generate_babble,
     generate_brown_noise,
     generate_gaussian_noise,
     generate_pink_noise,
     generate_synthetic_rir,
     generate_white_noise,
     mix_at_snr,
+    mix_audio_sources,
 )
-from noise.core import (
+from noise_studio.core import (
     Audio,
     BaseAugmentation,
     Compose,
@@ -45,8 +50,8 @@ from noise.core import (
     get_config,
     set_config,
 )
-from noise.datasets import DatasetGenerator, DatasetItem, DatasetManifest, ManifestEntry
-from noise.exceptions import (
+from noise_studio.datasets import DatasetGenerator, DatasetItem, DatasetManifest, ManifestEntry
+from noise_studio.exceptions import (
     AudioValidationError,
     ChecksumMismatchError,
     NoiseError,
@@ -55,9 +60,15 @@ from noise.exceptions import (
     ResourceNotFoundError,
     TranscriptIntegrityError,
 )
-from noise.resources import ResourceManager, ResourceSpec, resources
-from noise.utils import configure_logging, get_audio_info, load_audio, resample_audio, save_audio
-from noise.version import __version__
+from noise_studio.resources import ResourceManager, ResourceSelection, ResourceSpec, resources
+from noise_studio.utils import (
+    configure_logging,
+    get_audio_info,
+    load_audio,
+    resample_audio,
+    save_audio,
+)
+from noise_studio.version import __version__
 
 __all__ = [
     "AddBackgroundBabble",
@@ -80,11 +91,13 @@ __all__ = [
     "DatasetGenerator",
     "DatasetItem",
     "DatasetManifest",
+    "Echo",
     "GainPerturbation",
     "HighPassFilter",
     "LowPassFilter",
     "ManifestEntry",
     "MicrophoneProfile",
+    "MixSources",
     "MultiSpeakerMix",
     "NoiseConfig",
     "NoiseError",
@@ -96,6 +109,7 @@ __all__ = [
     "ResourceError",
     "ResourceManager",
     "ResourceNotFoundError",
+    "ResourceSelection",
     "ResourceSpec",
     "Reverb",
     "SampleRateDegradation",
@@ -106,8 +120,12 @@ __all__ = [
     "TranscriptIntegrityError",
     "Volume",
     "__version__",
+    "add_noise",
+    "apply",
     "compute_rms",
     "configure_logging",
+    "generate",
+    "generate_babble",
     "generate_brown_noise",
     "generate_gaussian_noise",
     "generate_pink_noise",
@@ -115,8 +133,11 @@ __all__ = [
     "generate_white_noise",
     "get_audio_info",
     "get_config",
+    "load",
     "load_audio",
+    "mix",
     "mix_at_snr",
+    "mix_audio_sources",
     "resample_audio",
     "resources",
     "save_audio",
