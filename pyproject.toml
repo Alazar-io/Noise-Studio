@@ -3,7 +3,7 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "noise-audio"
+name = "noise-studio"
 dynamic = ["version"]
 description = "A comprehensive, resource-aware audio augmentation toolkit for speech AI and audio machine learning."
 readme = "README.md"
@@ -56,6 +56,9 @@ hf = [
     "datasets>=2.14.0",
     "huggingface-hub>=0.20.0",
 ]
+huggingface = [
+    "huggingface-hub>=0.20.0",
+]
 dev = [
     "pytest>=8.0.0",
     "ruff>=0.4.0",
@@ -64,28 +67,31 @@ dev = [
     "twine>=5.0.0",
 ]
 all = [
-    "noise-audio[resources,torch,hf]",
+    "noise-studio[resources,torch,hf,huggingface]",
 ]
 
 [project.urls]
-Homepage = "https://github.com/Alazar-io/Noise"
-Repository = "https://github.com/Alazar-io/Noise"
-Issues = "https://github.com/Alazar-io/Noise/issues"
-Documentation = "https://github.com/Alazar-io/Noise#readme"
+Homepage = "https://github.com/Alazar-io/Noise-Studio"
+Repository = "https://github.com/Alazar-io/Noise-Studio"
+Issues = "https://github.com/Alazar-io/Noise-Studio/issues"
+Documentation = "https://github.com/Alazar-io/Noise-Studio#readme"
 
 [tool.setuptools.dynamic]
-version = { attr = "noise.version.__version__" }
+version = { attr = "noise_studio.version.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-noise = ["py.typed"]
+noise_studio = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra -q"
+markers = [
+    "integration: live Hugging Face Hub tests requiring internet access (deselect with '-m \"not integration\"')",
+]
 
 [tool.ruff]
 target-version = "py310"
@@ -102,4 +108,4 @@ warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
 ignore_missing_imports = true
-files = ["src/noise"]
+files = ["src/noise_studio"]
